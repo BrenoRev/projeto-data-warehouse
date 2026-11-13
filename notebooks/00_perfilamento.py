@@ -18,9 +18,9 @@ EXT_DIR = BASE_DIR / "dados" / "externos"
 OUT_PATH = BASE_DIR / "docs" / "perfilamento_comparativo.md"
 
 ANOS = {
+    2023: SINAN_DIR / "CHIKBR23.csv",
     2024: SINAN_DIR / "CHIKBR24.csv",
     2025: SINAN_DIR / "CHIKBR25.csv",
-    2026: SINAN_DIR / "CHIKBR26.csv",
 }
 
 CAMPOS_CATEGORICOS = [
@@ -79,15 +79,17 @@ def carregar_externos():
             municipios.add(row["CO_MUNICIP"].strip())
 
     cnes = set()
-    with open(EXT_DIR / "cnes" / "cnes_estabelecimentos_recorte_chik.csv", encoding="utf-8") as f:
+    with open(EXT_DIR / "cnes" / "cnes_estabelecimentos_recorte_chik.csv", encoding="latin1") as f:
         reader = csv.DictReader(f, delimiter=";")
         for row in reader:
             cnes.add(row["CO_CNES"].strip().lstrip("0").zfill(7))
 
-    with open(EXT_DIR / "populacao_ibge" / "sidra_6579_estimativas_2024_2026.json", encoding="utf-8") as f:
-        sidra = json.load(f)
+    with open(EXT_DIR / "populacao_ibge" / "sidra_6579_estimativas_2024_2025.json", encoding="utf-8") as f:
+        sidra_6579 = json.load(f)
+    with open(EXT_DIR / "populacao_ibge" / "sidra_4709_censo_2022.json", encoding="utf-8") as f:
+        sidra_4709 = json.load(f)
 
-    return municipios, cnes, sidra
+    return municipios, cnes, (sidra_4709, sidra_6579)
 
 
 def perfilar_ano(ano: int, path: Path, municipios_ref: set, cnes_ref: set):
@@ -213,31 +215,30 @@ def fmt_pct(n: int, total: int) -> str:
     return f"{(100.0 * n / total):.2f}%" if total else "0.00%"
 
 
-def gerar_relatorio(resultados: dict, sidra: list):
+def gerar_relatorio(resultados: dict, sidras: tuple):
+    sidra_4709, sidra_6579 = sidras
     anos = sorted(resultados.keys())
-    h24 = resultados[2024]["header"]
-    h25 = resultados[2025]["header"]
-    h26 = resultados[2026]["header"]
-    mesmo_esquema = (h24 == h25 == h26)
+    h_ref = resultados[2023]["header"]
+    mesmo_esquema = (resultados[2023]["header"] == resultados[2024]["header"] == resultados[2025]["header"])
 
     linhas = []
-    linhas.append("# Perfilamento Comparativo das Bases SINAN Chikungunya (2024, 2025 e 2026)\n")
-    linhas.append("Gerado automaticamente a partir dos arquivos brutos em `dados/sinan_chikungunya/` e `dados/externos/` (snapshot de 11/11/2026).\n")
+    linhas.append("# Perfilamento Comparativo das Bases SINAN Chikungunya (2023, 2024 e 2025)\n")
+    linhas.append("Gerado automaticamente a partir dos arquivos brutos em `dados/sinan_chikungunya/` e `dados/externos/` (snapshot de 11–12/11/2026).\n")
 
     linhas.append("## 1. Estrutura, Esquema e Formatos\n")
-    linhas.append(f"- **Colunas:** {len(h24)} colunas por arquivo. Os três anos possuem **exatamente as mesmas colunas na mesma ordem**: `{mesmo_esquema}`.")
+    linhas.append(f"- **Colunas:** {len(h_ref)} colunas por arquivo. Os três anos possuem **exatamente as mesmas colunas na mesma ordem**: `{mesmo_esquema}`.")
     linhas.append("- **Divergência com o Dicionário PDF oficial:** o PDF documenta 121 campos; os CSVs trazem **122 colunas** devido à presença de `NU_LOTE_I` (não documentada no PDF).")
     linhas.append("- **Formato dos CSVs SINAN:** delimitador `,`, encoding UTF-8/ASCII, cabeçalho na linha 1, datas no formato `AAAA-MM-DD`.")
-    linhas.append("- **Formato das fontes externas:** Base Territorial DATASUS (`;` e UTF-8, exceto `tb_regsaud.csv` com `,` e LF; decimais com vírgula), CNES (`;` e UTF-8, textos entre aspas), IBGE SIDRA 6579 (JSON com cabeçalho no elemento 0 e valor ausente `\"...\"`), tabelas `.cnv`/`.DBF` em LATIN1.\n")
+    linhas.append("- **Formato das fontes externas:** Base Territorial DATASUS (`;` e UTF-8, exceto `tb_regsaud.csv` com `,` e LF; decimais com vírgula), CNES (`;` e UTF-8, textos entre aspas), IBGE SIDRA 4709 (Censo 2022) e SIDRA 6579 (Estimativas 2024–2025) em JSON com cabeçalho no elemento 0 e valor ausente `\"...\"`, tabelas `.cnv`/`.DBF` em LATIN1.\n")
 
     linhas.append("## 2. Volumetria, Duplicatas e Cobertura de Chaves\n")
-    linhas.append("| Métrica | 2024 | 2025 | 2026 (parcial) | Total |")
+    linhas.append("| Métrica | 2023 | 2024 | 2025 | Total |")
     linhas.append("|---|---:|---:|---:|---:|")
     tot_linhas = sum(resultados[a]["n_linhas"] for a in anos)
     tot_dup = sum(resultados[a]["duplicatas_exatas"] for a in anos)
     tot_es = sum(resultados[a]["es_count"] for a in anos)
-    linhas.append(f"| Linhas brutas | {resultados[2024]['n_linhas']:,} | {resultados[2025]['n_linhas']:,} | {resultados[2026]['n_linhas']:,} | {tot_linhas:,} |".replace(",", "."))
-    linhas.append(f"| Duplicatas exatas (linhas excedentes) | {resultados[2024]['duplicatas_exatas']:,} | {resultados[2025]['duplicatas_exatas']:,} | {resultados[2026]['duplicatas_exatas']:,} | {tot_dup:,} |".replace(",", "."))
+    linhas.append(f"| Linhas brutas | {resultados[2023]['n_linhas']:,} | {resultados[2024]['n_linhas']:,} | {resultados[2025]['n_linhas']:,} | {tot_linhas:,} |".replace(",", "."))
+    linhas.append(f"| Duplicatas exatas (linhas excedentes) | {resultados[2023]['duplicatas_exatas']:,} | {resultados[2024]['duplicatas_exatas']:,} | {resultados[2025]['duplicatas_exatas']:,} | {tot_dup:,} |".replace(",", "."))
     linhas.append(
         "| Marcadas `NDUPLIC_N = 1` | "
         + " | ".join(f"{resultados[a]['cat_counts']['NDUPLIC_N'].get('1', 0):,}".replace(",", ".") for a in anos)
@@ -277,7 +278,7 @@ def gerar_relatorio(resultados: dict, sidra: list):
         "HOSPITALIZ", "CLASSI_FIN", "CRITERIO", "CLINC_CHIK", "EVOLUCAO",
         "RES_CHIKS1", "RES_CHIKS2", "RESUL_PRNT", "ID_OCUPA_N",
     ]
-    linhas.append("| Coluna | 2024 Vazio / `9` | 2025 Vazio / `9` | 2026 Vazio / `9` |")
+    linhas.append("| Coluna | 2023 Vazio / `9` | 2024 Vazio / `9` | 2025 Vazio / `9` |")
     linhas.append("|---|---|---|---|")
     for col in cols_chave_dw:
         celulas = []
@@ -290,7 +291,7 @@ def gerar_relatorio(resultados: dict, sidra: list):
     linhas.append("")
 
     linhas.append("## 4. Qualidade Temporal e Decodificação de Idade\n")
-    linhas.append("| Verificação | 2024 | 2025 | 2026 |")
+    linhas.append("| Verificação | 2023 | 2024 | 2025 |")
     linhas.append("|---|---:|---:|---:|")
     for k, label in [
         ("dt_sin_maior_dt_notific", "`DT_SIN_PRI > DT_NOTIFIC`"),
@@ -318,7 +319,7 @@ def gerar_relatorio(resultados: dict, sidra: list):
     for campo in ["ID_AGRAVO", "TP_SISTEMA", "CS_SEXO", "CS_GESTANT", "CS_RACA", "CS_ESCOL_N", "HOSPITALIZ", "CLASSI_FIN", "CRITERIO", "CLINC_CHIK", "EVOLUCAO", "RES_CHIKS1"]:
         todos_vals = sorted(set().union(*(resultados[a]["cat_counts"][campo].keys() for a in anos)))
         linhas.append(f"### `{campo}`")
-        linhas.append("| Valor bruto | 2024 | 2025 | 2026 |")
+        linhas.append("| Valor bruto | 2023 | 2024 | 2025 |")
         linhas.append("|---|---:|---:|---:|")
         for val in todos_vals:
             row_str = " | ".join(f"{resultados[a]['cat_counts'][campo].get(val, 0):,}".replace(",", ".") for a in anos)
@@ -327,7 +328,7 @@ def gerar_relatorio(resultados: dict, sidra: list):
 
     OUT_PATH.write_text("\n".join(linhas), encoding="utf-8")
     print(f"Relatório gerado em: {OUT_PATH}")
-    print(f"Total de linhas: {tot_linhas:,} | Duplicatas exatas: {tot_dup:,} | SIDRA registros: {len(sidra)-1:,}")
+    print(f"Total de linhas: {tot_linhas:,} | Duplicatas exatas: {tot_dup:,} | SIDRA 4709: {len(sidra_4709)-1:,} | SIDRA 6579: {len(sidra_6579)-1:,}")
 
 
 if __name__ == "__main__":

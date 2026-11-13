@@ -10,8 +10,8 @@ DROP SCHEMA IF EXISTS dw_elt CASCADE;
 CREATE SCHEMA stg_elt;
 CREATE SCHEMA dw_elt;
 
--- 1. Staging SINAN Chikungunya (2024, 2025, 2026)
-CREATE TABLE stg_elt.stg_sinan_2024 (
+-- 1. Staging SINAN Chikungunya (2023, 2024, 2025)
+CREATE TABLE stg_elt.stg_sinan_2023 (
     tp_not TEXT, id_agravo TEXT, dt_notific TEXT, sem_not TEXT, nu_ano TEXT,
     sg_uf_not TEXT, id_municip TEXT, id_regiona TEXT, id_unidade TEXT,
     dt_sin_pri TEXT, sem_pri TEXT, ano_nasc TEXT, nu_idade_n TEXT,
@@ -45,8 +45,8 @@ CREATE TABLE stg_elt.stg_sinan_2024 (
     migrado_w TEXT
 );
 
-CREATE TABLE stg_elt.stg_sinan_2025 (LIKE stg_elt.stg_sinan_2024);
-CREATE TABLE stg_elt.stg_sinan_2026 (LIKE stg_elt.stg_sinan_2024);
+CREATE TABLE stg_elt.stg_sinan_2024 (LIKE stg_elt.stg_sinan_2023);
+CREATE TABLE stg_elt.stg_sinan_2025 (LIKE stg_elt.stg_sinan_2023);
 
 -- 2. Staging Base Territorial DATASUS
 CREATE TABLE stg_elt.stg_tb_municip (
@@ -109,7 +109,8 @@ CREATE TABLE stg_elt.stg_tipo_unidade (
     tp_unidade_desc TEXT
 );
 
--- 4. Staging IBGE SIDRA 6579 como JSONB bruto
+-- 4. Staging IBGE SIDRA 4709 (Censo 2022) e 6579 (2024–2025) como JSONB bruto
 CREATE TABLE stg_elt.stg_sidra_raw (
+    fonte TEXT NOT NULL,
     payload JSONB NOT NULL
 );

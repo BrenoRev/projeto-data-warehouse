@@ -2,7 +2,7 @@
 -- Análise 3: Perfil Demográfico, Gravidade e Critério de Confirmação
 -- Pergunta de negócio: Como variam as taxas de confirmação, hospitalização e
 -- letalidade por faixa etária e sexo? Qual a proporção de confirmação
--- laboratorial vs. clínico-epidemiológica ao longo de 2024–2026?
+-- laboratorial vs. clínico-epidemiológica ao longo de 2023–2025?
 -- ============================================================================
 
 -- 3A. Perfil e gravidade por faixa etária e sexo

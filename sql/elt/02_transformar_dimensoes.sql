@@ -12,12 +12,12 @@ CREATE TABLE dw_elt.dim_tempo AS
 WITH datas_brutas AS (
     SELECT DISTINCT dt::DATE AS data_completa
     FROM (
-        SELECT dt_notific AS dt FROM stg_elt.stg_sinan_2024
+        SELECT dt_notific AS dt FROM stg_elt.stg_sinan_2023
+        UNION ALL SELECT dt_sin_pri FROM stg_elt.stg_sinan_2023
+        UNION ALL SELECT dt_notific FROM stg_elt.stg_sinan_2024
         UNION ALL SELECT dt_sin_pri FROM stg_elt.stg_sinan_2024
         UNION ALL SELECT dt_notific FROM stg_elt.stg_sinan_2025
         UNION ALL SELECT dt_sin_pri FROM stg_elt.stg_sinan_2025
-        UNION ALL SELECT dt_notific FROM stg_elt.stg_sinan_2026
-        UNION ALL SELECT dt_sin_pri FROM stg_elt.stg_sinan_2026
     ) u
     WHERE NULLIF(TRIM(dt), '') IS NOT NULL
 ),
@@ -66,13 +66,14 @@ ALTER TABLE dw_elt.dim_tempo ADD PRIMARY KEY (sk_tempo);
 CREATE UNIQUE INDEX idx_elt_dim_tempo_data ON dw_elt.dim_tempo (data_completa);
 
 -- ----------------------------------------------------------------------------
--- 2. dim_localidade (DATASUS Base Territorial + IBGE SIDRA 6579 via JSONB)
+-- 2. dim_localidade (DATASUS Base Territorial + IBGE SIDRA 4709/6579 via JSONB)
+--    pop_2023 utiliza Censo 2022 (SIDRA 4709) como denominador oficial de 2023.
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS dw_elt.dim_localidade CASCADE;
 
 CREATE TABLE dw_elt.dim_localidade AS
 WITH sidra_linhas AS (
-    SELECT elem
+    SELECT fonte, elem
     FROM stg_elt.stg_sidra_raw,
          jsonb_array_elements(payload) WITH ORDINALITY AS t(elem, ord)
     WHERE ord > 1  -- Pula o elemento 0 (cabeçalho)
@@ -80,9 +81,9 @@ WITH sidra_linhas AS (
 sidra_pop AS (
     SELECT
         elem->>'D1C' AS co_municip_7,
-        MAX(CASE WHEN elem->>'D3C' = '2024' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2024,
-        MAX(CASE WHEN elem->>'D3C' = '2025' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2025,
-        MAX(CASE WHEN elem->>'D3C' = '2026' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2026
+        MAX(CASE WHEN fonte = 'SIDRA_4709_2022' AND elem->>'D3C' = '2022' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2023,
+        MAX(CASE WHEN fonte = 'SIDRA_6579_2024_2025' AND elem->>'D3C' = '2024' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2024,
+        MAX(CASE WHEN fonte = 'SIDRA_6579_2024_2025' AND elem->>'D3C' = '2025' AND elem->>'V' <> '...' THEN (elem->>'V')::INT END) AS pop_2025
     FROM sidra_linhas
     GROUP BY elem->>'D1C'
 ),
@@ -113,9 +114,9 @@ SELECT
     COALESCE(NULLIF(INITCAP(TRIM(u.ds_nomepad)), ''), 'Estrangeiro/Inválido')::VARCHAR(50) AS nome_uf,
     COALESCE(NULLIF(INITCAP(TRIM(r.no_regiao)), ''), 'Estrangeiro/Inválido')::VARCHAR(30) AS nome_regiao,
     TRIM(m.co_status)::VARCHAR(10) AS co_status,
+    p.pop_2023,
     p.pop_2024,
     p.pop_2025,
-    p.pop_2026,
     REPLACE(NULLIF(TRIM(m.nu_latitud), ''), ',', '.')::NUMERIC(10,6) AS latitude,
     REPLACE(NULLIF(TRIM(m.nu_longit), ''), ',', '.')::NUMERIC(10,6) AS longitude
 FROM stg_elt.stg_tb_municip m
@@ -138,11 +139,11 @@ DROP TABLE IF EXISTS dw_elt.dim_paciente_perfil CASCADE;
 
 CREATE TABLE dw_elt.dim_paciente_perfil AS
 WITH sinan_unificado AS (
+    SELECT cs_sexo, nu_idade_n, cs_raca, cs_escol_n, cs_gestant FROM stg_elt.stg_sinan_2023
+    UNION ALL
     SELECT cs_sexo, nu_idade_n, cs_raca, cs_escol_n, cs_gestant FROM stg_elt.stg_sinan_2024
     UNION ALL
     SELECT cs_sexo, nu_idade_n, cs_raca, cs_escol_n, cs_gestant FROM stg_elt.stg_sinan_2025
-    UNION ALL
-    SELECT cs_sexo, nu_idade_n, cs_raca, cs_escol_n, cs_gestant FROM stg_elt.stg_sinan_2026
 ),
 normalizado AS (
     SELECT
@@ -235,11 +236,11 @@ DROP TABLE IF EXISTS dw_elt.dim_classificacao CASCADE;
 
 CREATE TABLE dw_elt.dim_classificacao AS
 WITH sinan_unificado AS (
+    SELECT classi_fin, criterio, evolucao, hospitaliz, clinc_chik FROM stg_elt.stg_sinan_2023
+    UNION ALL
     SELECT classi_fin, criterio, evolucao, hospitaliz, clinc_chik FROM stg_elt.stg_sinan_2024
     UNION ALL
     SELECT classi_fin, criterio, evolucao, hospitaliz, clinc_chik FROM stg_elt.stg_sinan_2025
-    UNION ALL
-    SELECT classi_fin, criterio, evolucao, hospitaliz, clinc_chik FROM stg_elt.stg_sinan_2026
 ),
 normalizado AS (
     SELECT DISTINCT

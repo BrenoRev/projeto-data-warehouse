@@ -8,17 +8,20 @@ DROP TABLE IF EXISTS dw_elt.fato_notificacao CASCADE;
 
 CREATE TABLE dw_elt.fato_notificacao AS
 WITH sinan_dedup AS (
+    SELECT DISTINCT 2023::SMALLINT AS ano_arquivo_origem, * FROM stg_elt.stg_sinan_2023
+    UNION ALL
     SELECT DISTINCT 2024::SMALLINT AS ano_arquivo_origem, * FROM stg_elt.stg_sinan_2024
     UNION ALL
     SELECT DISTINCT 2025::SMALLINT AS ano_arquivo_origem, * FROM stg_elt.stg_sinan_2025
-    UNION ALL
-    SELECT DISTINCT 2026::SMALLINT AS ano_arquivo_origem, * FROM stg_elt.stg_sinan_2026
 ),
 preparado AS (
     SELECT
         ano_arquivo_origem,
         CASE WHEN TRIM(id_agravo) = 'A920' THEN 'A92.0' ELSE TRIM(id_agravo) END AS id_agravo_padronizado,
-        COALESCE(NULLIF(TRIM(tp_sistema), ''), 'IGN') AS tp_sistema,
+        CASE
+            WHEN NULLIF(TRIM(tp_sistema), '') IS NULL OR TRIM(tp_sistema) = '/' THEN 'IGN'
+            ELSE TRIM(tp_sistema)
+        END AS tp_sistema,
         dt_notific::DATE AS dt_notific_d,
         dt_sin_pri::DATE AS dt_sin_pri_d,
         NULLIF(TRIM(dt_encerra), '')::DATE AS dt_encerra_d,
