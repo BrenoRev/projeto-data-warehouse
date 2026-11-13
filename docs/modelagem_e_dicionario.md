@@ -82,9 +82,9 @@ Todas as regras abaixo são aplicadas de forma equivalente no **ETL (pandas)** e
 | `co_municip_6` | `VARCHAR(6)` | Código IBGE/DATASUS (6 dígitos) | `261160` | `tb_municip.CO_MUNICIP` | Texto 6 caracteres |
 | `co_municip_7` | `VARCHAR(7)` | Código IBGE com DV (7 dígitos) | `2611606` | `tb_municip.CO_MUNICDV` | Texto 7 caracteres |
 | `nome_municipio` | `VARCHAR(100)` | Nome do município ou RA/Ignorado | `Recife` | `tb_municip.DS_NOMEPAD` | Trim |
-| `co_regsaud` | `VARCHAR(10)` | Código da Região de Saúde (CIR) | `26001` ou `Não informado` | `rl_municip_regsaud` | Ordenado e deduplicado |
+| `co_regsaud` | `VARCHAR(20)` | Código da Região de Saúde (CIR) | `26001` ou `Não informado` | `rl_municip_regsaud` | Ordenado e deduplicado |
 | `nome_regsaud` | `VARCHAR(120)` | Nome da Região de Saúde | `1ª Região - Recife` | `tb_regsaud.DS_NOMEPAD` | Vazio/ausente → `Não informado` |
-| `co_macsaud` | `VARCHAR(10)` | Código da Macrorregião de Saúde | `2601` ou `Não informado` | `rl_regsaud_macsaud` | Ordenado e deduplicado |
+| `co_macsaud` | `VARCHAR(20)` | Código da Macrorregião de Saúde | `2601` ou `Não informado` | `rl_regsaud_macsaud` | Ordenado e deduplicado |
 | `nome_macsaud` | `VARCHAR(120)` | Nome da Macrorregião de Saúde | `Metropolitana` | `tb_macsaud.DS_NOMEPAD` | Vazio/ausente → `Não informado` |
 | `sg_uf` | `VARCHAR(2)` | Sigla da UF | `PE`, `SP`, `ES`, `XX` | `tb_uf.CO_SIGLA` | `XX` para `666666`/`999999` |
 | `nome_uf` | `VARCHAR(50)` | Nome da UF | `Pernambuco` | `tb_uf.DS_NOMEPAD` | `Estrangeiro/Inválido` para `XX` |

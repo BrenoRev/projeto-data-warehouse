@@ -22,8 +22,8 @@ preparado AS (
             WHEN NULLIF(TRIM(tp_sistema), '') IS NULL OR TRIM(tp_sistema) = '/' THEN 'IGN'
             ELSE TRIM(tp_sistema)
         END AS tp_sistema,
-        dt_notific::DATE AS dt_notific_d,
-        dt_sin_pri::DATE AS dt_sin_pri_d,
+        TRIM(dt_notific)::DATE AS dt_notific_d,
+        TRIM(dt_sin_pri)::DATE AS dt_sin_pri_d,
         NULLIF(TRIM(dt_encerra), '')::DATE AS dt_encerra_d,
         COALESCE(NULLIF(TRIM(id_municip), ''), '000000') AS co_mun_not,
         COALESCE(NULLIF(TRIM(id_mn_resi), ''), '000000') AS co_mun_res,
@@ -34,9 +34,9 @@ preparado AS (
         -- Campos de perfil
         CASE WHEN TRIM(cs_sexo) IN ('F', 'M') THEN TRIM(cs_sexo) ELSE 'I' END AS sexo_cod,
         CASE
-            WHEN nu_idade_n ~ '^[123][0-9]{3}$' THEN 0
-            WHEN nu_idade_n ~ '^4[0-9]{3}$' THEN SUBSTRING(nu_idade_n FROM 2 FOR 3)::INT
-            WHEN nu_idade_n ~ '^[0-9]{1,2}$' THEN nu_idade_n::INT
+            WHEN TRIM(nu_idade_n) ~ '^[123][0-9]{3}$' THEN 0
+            WHEN TRIM(nu_idade_n) ~ '^4[0-9]{3}$' THEN SUBSTRING(TRIM(nu_idade_n) FROM 2 FOR 3)::INT
+            WHEN TRIM(nu_idade_n) ~ '^[0-9]{1,2}$' THEN TRIM(nu_idade_n)::INT
             ELSE NULL
         END AS idade_anos,
         CASE WHEN TRIM(cs_raca) IN ('1','2','3','4','5') THEN TRIM(cs_raca) ELSE '9' END AS raca_cod,

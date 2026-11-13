@@ -106,9 +106,9 @@ SELECT
     '000000'::VARCHAR(6) AS co_municip_6,
     '0000000'::VARCHAR(7) AS co_municip_7,
     'Município não informado'::VARCHAR(100) AS nome_municipio,
-    'Não informado'::VARCHAR(10) AS co_regsaud,
+    'Não informado'::VARCHAR(20) AS co_regsaud,
     'Não informado'::VARCHAR(120) AS nome_regsaud,
-    'Não informado'::VARCHAR(10) AS co_macsaud,
+    'Não informado'::VARCHAR(20) AS co_macsaud,
     'Não informado'::VARCHAR(120) AS nome_macsaud,
     'XX'::VARCHAR(2) AS sg_uf,
     'Não informado'::VARCHAR(50) AS nome_uf,
@@ -125,9 +125,9 @@ SELECT
     TRIM(m.co_municip)::VARCHAR(6) AS co_municip_6,
     TRIM(m.co_municdv)::VARCHAR(7) AS co_municip_7,
     TRIM(COALESCE(NULLIF(TRIM(m.ds_nomepad), ''), m.ds_nome))::VARCHAR(100) AS nome_municipio,
-    COALESCE(rs.co_regsaud, 'Não informado')::VARCHAR(10) AS co_regsaud,
+    COALESCE(rs.co_regsaud, 'Não informado')::VARCHAR(20) AS co_regsaud,
     COALESCE(NULLIF(TRIM(rs.ds_nomepad), ''), 'Não informado')::VARCHAR(120) AS nome_regsaud,
-    COALESCE(ms.co_macsaud, 'Não informado')::VARCHAR(10) AS co_macsaud,
+    COALESCE(ms.co_macsaud, 'Não informado')::VARCHAR(20) AS co_macsaud,
     COALESCE(NULLIF(TRIM(ms.ds_nomepad), ''), 'Não informado')::VARCHAR(120) AS nome_macsaud,
     COALESCE(NULLIF(TRIM(u.ds_sigla), ''), NULLIF(TRIM(m.uf), ''), 'XX')::VARCHAR(2) AS sg_uf,
     COALESCE(NULLIF(INITCAP(TRIM(u.ds_nomepad)), ''), 'Estrangeiro/Inválido')::VARCHAR(50) AS nome_uf,
@@ -167,9 +167,9 @@ normalizado AS (
     SELECT
         CASE WHEN TRIM(cs_sexo) IN ('F', 'M') THEN TRIM(cs_sexo) ELSE 'I' END AS sexo_cod,
         CASE
-            WHEN nu_idade_n ~ '^[123][0-9]{3}$' THEN 0
-            WHEN nu_idade_n ~ '^4[0-9]{3}$' THEN SUBSTRING(nu_idade_n FROM 2 FOR 3)::INT
-            WHEN nu_idade_n ~ '^[0-9]{1,2}$' THEN nu_idade_n::INT
+            WHEN TRIM(nu_idade_n) ~ '^[123][0-9]{3}$' THEN 0
+            WHEN TRIM(nu_idade_n) ~ '^4[0-9]{3}$' THEN SUBSTRING(TRIM(nu_idade_n) FROM 2 FOR 3)::INT
+            WHEN TRIM(nu_idade_n) ~ '^[0-9]{1,2}$' THEN TRIM(nu_idade_n)::INT
             ELSE NULL
         END AS idade_calc,
         CASE WHEN TRIM(cs_raca) IN ('1','2','3','4','5') THEN TRIM(cs_raca) ELSE '9' END AS raca_cod,
