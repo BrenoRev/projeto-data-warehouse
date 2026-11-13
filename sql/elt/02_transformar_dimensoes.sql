@@ -102,6 +102,25 @@ macsaud_dedup AS (
     ORDER BY TRIM(co_regsaud), TRIM(co_macrorregional)
 )
 SELECT
+    0 AS sk_localidade,
+    '000000'::VARCHAR(6) AS co_municip_6,
+    '0000000'::VARCHAR(7) AS co_municip_7,
+    'Município não informado'::VARCHAR(100) AS nome_municipio,
+    'Não informado'::VARCHAR(10) AS co_regsaud,
+    'Não informado'::VARCHAR(120) AS nome_regsaud,
+    'Não informado'::VARCHAR(10) AS co_macsaud,
+    'Não informado'::VARCHAR(120) AS nome_macsaud,
+    'XX'::VARCHAR(2) AS sg_uf,
+    'Não informado'::VARCHAR(50) AS nome_uf,
+    'Não informado'::VARCHAR(30) AS nome_regiao,
+    'IGNR'::VARCHAR(10) AS co_status,
+    NULL::INT AS pop_2023,
+    NULL::INT AS pop_2024,
+    NULL::INT AS pop_2025,
+    NULL::NUMERIC(10,6) AS latitude,
+    NULL::NUMERIC(10,6) AS longitude
+UNION ALL
+SELECT
     ROW_NUMBER() OVER (ORDER BY TRIM(m.co_municip))::INT AS sk_localidade,
     TRIM(m.co_municip)::VARCHAR(6) AS co_municip_6,
     TRIM(m.co_municdv)::VARCHAR(7) AS co_municip_7,
@@ -126,8 +145,7 @@ LEFT JOIN regsaud_dedup rmr ON TRIM(m.co_municip) = rmr.co_municip
 LEFT JOIN stg_elt.stg_tb_regsaud rs ON rmr.co_regsaud = TRIM(rs.co_regsaud)
 LEFT JOIN macsaud_dedup rms ON TRIM(rs.co_regsaud) = rms.co_regsaud
 LEFT JOIN stg_elt.stg_tb_macsaud ms ON rms.co_macsaud = TRIM(ms.co_macsaud)
-LEFT JOIN sidra_pop p ON TRIM(m.co_municdv) = p.co_municip_7
-ORDER BY TRIM(m.co_municip);
+LEFT JOIN sidra_pop p ON TRIM(m.co_municdv) = p.co_municip_7;
 
 ALTER TABLE dw_elt.dim_localidade ADD PRIMARY KEY (sk_localidade);
 CREATE UNIQUE INDEX idx_elt_dim_loc_cod6 ON dw_elt.dim_localidade (co_municip_6);

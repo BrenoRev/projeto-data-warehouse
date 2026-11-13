@@ -25,8 +25,8 @@ preparado AS (
         dt_notific::DATE AS dt_notific_d,
         dt_sin_pri::DATE AS dt_sin_pri_d,
         NULLIF(TRIM(dt_encerra), '')::DATE AS dt_encerra_d,
-        TRIM(id_municip) AS co_mun_not,
-        TRIM(id_mn_resi) AS co_mun_res,
+        COALESCE(NULLIF(TRIM(id_municip), ''), '000000') AS co_mun_not,
+        COALESCE(NULLIF(TRIM(id_mn_resi), ''), '000000') AS co_mun_res,
         CASE
             WHEN NULLIF(TRIM(id_unidade), '') IS NULL THEN '0000000'
             ELSE LPAD(LTRIM(TRIM(id_unidade), '0'), 7, '0')
@@ -77,8 +77,8 @@ SELECT
     ROW_NUMBER() OVER ()::BIGINT AS sk_notificacao,
     tn.sk_tempo AS sk_tempo_notificacao,
     ts.sk_tempo AS sk_tempo_sintomas,
-    ln.sk_localidade AS sk_localidade_notificacao,
-    lr.sk_localidade AS sk_localidade_residencia,
+    COALESCE(ln.sk_localidade, 0) AS sk_localidade_notificacao,
+    COALESCE(lr.sk_localidade, 0) AS sk_localidade_residencia,
     dp.sk_paciente_perfil,
     dc.sk_classificacao,
     COALESCE(du.sk_unidade, 0) AS sk_unidade,
@@ -98,8 +98,8 @@ SELECT
 FROM com_faixa f
 JOIN dw_elt.dim_tempo tn ON f.dt_notific_d = tn.data_completa
 JOIN dw_elt.dim_tempo ts ON f.dt_sin_pri_d = ts.data_completa
-JOIN dw_elt.dim_localidade ln ON f.co_mun_not = ln.co_municip_6
-JOIN dw_elt.dim_localidade lr ON f.co_mun_res = lr.co_municip_6
+LEFT JOIN dw_elt.dim_localidade ln ON f.co_mun_not = ln.co_municip_6
+LEFT JOIN dw_elt.dim_localidade lr ON f.co_mun_res = lr.co_municip_6
 JOIN dw_elt.dim_paciente_perfil dp
     ON f.sexo_cod = dp.sexo_cod
    AND f.faixa_etaria = dp.faixa_etaria

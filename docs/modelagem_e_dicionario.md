@@ -78,7 +78,7 @@ Todas as regras abaixo são aplicadas de forma equivalente no **ETL (pandas)** e
 ### 3.3 Dimensão: `dim_localidade`
 | Coluna | Tipo | Descrição | Domínio / Exemplo | Origem | Regra de Transformação |
 |---|---|---|---|---|---|
-| `sk_localidade` | `INT` (PK) | Chave substituta geográfica | `1` .. `5725` | Gerada no DW | Sequencial por `co_municip_6` |
+| `sk_localidade` | `INT` (PK) | Chave substituta geográfica | `0` (não informado), `1` .. `5725` | Gerada no DW | `0` reservado para `ID_MN_RESI` vazio (6 casos) |
 | `co_municip_6` | `VARCHAR(6)` | Código IBGE/DATASUS (6 dígitos) | `261160` | `tb_municip.CO_MUNICIP` | Texto 6 caracteres |
 | `co_municip_7` | `VARCHAR(7)` | Código IBGE com DV (7 dígitos) | `2611606` | `tb_municip.CO_MUNICDV` | Texto 7 caracteres |
 | `nome_municipio` | `VARCHAR(100)` | Nome do município ou RA/Ignorado | `Recife` | `tb_municip.DS_NOMEPAD` | Trim |
